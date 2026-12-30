@@ -64,6 +64,9 @@ addForm.addEventListener("submit", function (event) {
   addFields[0].input.focus();
   addMessage.textContent = assignment.course + " assignment added.";
 
+  // Clear the search, or it could hide the assignment that was just added.
+  document.getElementById("search").value = "";
+
   // list.js may not be merged yet, so check before calling it.
   if (typeof renderList === "function") {
     renderList();
