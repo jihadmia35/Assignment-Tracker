@@ -23,10 +23,40 @@ const addForm = document.getElementById("add-form");
 const addMessage = document.getElementById("add-message");
 
 const addFields = [
-  { input: document.getElementById("course"), error: "Enter the course code." },
-  { input: document.getElementById("task"), error: "Enter what to do." },
-  { input: document.getElementById("due"), error: "Choose the due date." },
+  { input: document.getElementById("course"), emptyError: "Enter the course code.", maxLength: 15 },
+  { input: document.getElementById("task"), emptyError: "Enter what to do.", maxLength: 200 },
+  { input: document.getElementById("due"), emptyError: "Choose the due date." },
 ];
+
+// Today as YYYY-MM-DD in the user's own time zone.
+function getToday() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return now.getFullYear() + "-" + month + "-" + day;
+}
+
+// The calendar does not offer days before today.
+document.getElementById("due").min = getToday();
+
+function isTooLong(field) {
+  return field.maxLength !== undefined && field.input.value.trim().length > field.maxLength;
+}
+
+// Returns the error message for a field, or "" when the field is fine.
+function checkField(field) {
+  // trim() makes a field with only spaces count as empty.
+  const value = field.input.value.trim();
+  if (value === "") return field.emptyError;
+  if (isTooLong(field)) {
+    return "Use " + field.maxLength + " characters or fewer. Now: " + value.length + ".";
+  }
+  // A date can still be typed by hand, so check it here too.
+  if (field.input.type === "date" && value < getToday()) {
+    return "The due date cannot be before today.";
+  }
+  return "";
+}
 
 // Shows the message under a field, or clears it when the message is empty.
 function setFieldError(input, message) {
@@ -40,13 +70,12 @@ addForm.addEventListener("submit", function (event) {
   event.preventDefault();
   addMessage.textContent = "";
 
-  // trim() makes a field with only spaces count as empty.
-  const emptyFields = addFields.filter((field) => field.input.value.trim() === "");
   for (const field of addFields) {
-    setFieldError(field.input, emptyFields.includes(field) ? field.error : "");
+    setFieldError(field.input, checkField(field));
   }
-  if (emptyFields.length > 0) {
-    emptyFields[0].input.focus();
+  const firstWrong = addFields.find((field) => checkField(field) !== "");
+  if (firstWrong) {
+    firstWrong.input.focus();
     return;
   }
 
@@ -73,11 +102,12 @@ addForm.addEventListener("submit", function (event) {
   }
 });
 
-// Clear a field's error as soon as the user fills it in.
+// While typing: warn as soon as the text is too long, and clear an error once it is fixed.
 for (const field of addFields) {
   field.input.addEventListener("input", function () {
-    if (field.input.value.trim() !== "") {
-      setFieldError(field.input, "");
+    const message = checkField(field);
+    if (message === "" || isTooLong(field)) {
+      setFieldError(field.input, message);
     }
   });
 }
